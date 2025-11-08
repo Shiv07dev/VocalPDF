@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VocalPDF • PDF ⇄ Audio & Speech ⇄ PDF</title>
+  
+  <!-- Favicon (optional) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+
+  <style>
+    :root{
+      --bg: #0b0f1a;
+      --panel: #0f1729;
+      --muted: #9fb3c8;
+      --text: #e6edf5;
+      --brand: #6aa9ff;
+      --brand-2:#7c5cff;
+      --ok:#27c498;
+      --warn:#ffd166;
+      --err:#ff6b6b;
+      --border: #1f2a44;
+      --card:#111a2e;
+      --chip:#12203d;
+      --shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.02);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 20% -20%, rgba(122,57,255,.20), transparent 40%),
+      radial-gradient(1000px 700px at 120% 20%, rgba(27,164,255,.15), transparent 40%), var(--bg);
+      color: var(--text); font: 15px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    .wrap{ max-width: 1100px; margin: 40px auto; padding: 0 16px; }
+
+    header{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{ width:42px; height:42px; display:grid; place-items:center; background:linear-gradient(145deg,var(--brand),var(--brand-2)); border-radius:10px; box-shadow: var(--shadow); }
+    .logo span{ font-size:22px; }
+    h1{ font-size: clamp(20px, 2.6vw, 28px); margin:0; letter-spacing:.3px; }
+    .subtitle{ color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+
+    .tabs{ display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0; }
+    .tab{ appearance:none; border:none; background: var(--chip); color: var(--text); padding:10px 14px; border-radius: 999px; cursor:pointer; font-weight:600; box-shadow: var(--shadow); transition: .2s transform, .2s background; }
+    .tab[aria-selected="true"]{ background: linear-gradient(140deg, rgba(106,169,255,.25), rgba(124,92,255,.25)); outline: 2px solid rgba(124,92,255,.45); }
+    .tab:hover{ transform: translateY(-1px); }
+
+    .grid{ display:grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+    @media (max-width: 920px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{ background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00)), var(--panel); border:1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card h2{ margin:0 0 8px 0; font-size:18px; }
+    .card .inner{ padding:18px; }
+
+    .note{ font-size: 13px; color: var(--muted); margin: 4px 0 14px; }
+
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 680px){ .row{ grid-template-columns: 1fr; } }
+
+    label{ font-size:13px; color: var(--muted); margin-bottom:6px; display:block; }
+    input[type=file]{ width:100%; padding:12px; border-radius:10px; border:1px dashed #29405f; background: #0c1530; color: var(--text); }
+
+    select, button, .btn{
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #0b1330; color: var(--text);
+      box-shadow: var(--shadow); font-weight:600; cursor:pointer; transition: .2s transform, .2s background, .2s border-color; 
+    }
+    select:disabled{ color:#6f7f95; background:#0a1126; border-color:#1a2440; }
+
+    button.primary{ background: linear-gradient(140deg, rgba(106,169,255,.35), rgba(124,92,255,.35)); border-color: rgba(124,92,255,.5); }
+    button.primary:hover{ transform: translateY(-1px); }
+    button:disabled{ opacity:.6; cursor:not-allowed; }
+
+    .result{ margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--card); border:1px solid var(--border); }
+    .result h3{ margin:0 0 10px 0; font-size: 16px; }
+    .link-row{ margin-top: 10px; }
+    .link-row a{ color: #9cc3ff; text-decoration: none; border-bottom: 1px dashed #9cc3ff; }
+
+    .status{ position: fixed; right: 18px; bottom: 18px; max-width: 340px; background: var(--card); border:1px solid var(--border); padding: 12px 14px; border-radius: 12px; color: var(--text); box-shadow: var(--shadow); display:none; }
+    .status.ok{ border-color: rgba(39,196,152,.5); }
+    .status.err{ border-color: rgba(255,107,107,.5); }
+
+    .history-list{ display:grid; gap:10px; }
+    .hist{ background: var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+    .muted{ color: var(--muted); font-size: 12.5px; }
+    .badge{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius: 999px; font-size:12px; background:#0d1b37; border:1px solid #25365c; }
+    .badge .dot{ width:8px; height:8px; border-radius:50%; background: var(--brand); }
+
+    .drop{ border: 1px dashed #2a3e66; background:#0a1330; border-radius:12px; padding: 16px; display:grid; place-items:center; text-align:center; color:#9fb3c8; }
+    .drop.drag{ border-color:#7c5cff; background: rgba(124,92,255,.08); color:#cfd9ff; }
+
+    .help{ font-size:12px; color:#8aa2ba; }
+
+    .foot{ text-align:center; margin: 22px 0 10px; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo"><span>🎧</span></div>
+        <div>
+          <h1>VocalPDF</h1>
+          <div class="subtitle">PDF → Audio (EN, Female) • Speech → PDF (EN)</div>
+        </div>
+      </div>
+      <div class="badge" title="English only for now">
+        <span class="dot"></span>
+        <span>English only • Female voice</span>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-pdf" role="tab" aria-selected="true">PDF → Audio</button>
+      <button class="tab" id="tab-speech" role="tab" aria-selected="false">Speech → PDF</button>
+      <button class="tab" id="tab-history" role="tab" aria-selected="false">History</button>
+    </div>
+
+    <section id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" class="card">
+      <div class="inner">
+        <h2>Convert PDF to Audio</h2>
+        <p class="note">Currently supports <strong>English</strong> language and <strong>Female</strong> voice. Others are coming soon.</p>
+
+        <div class="grid">
+          <form id="pdf-form" class="card" style="background:transparent; border:none; box-shadow:none;">
+            <div class="inner" style="padding:0; display:grid; gap:12px;">
+              <div>
+                <label>PDF file</label>
+                <div id="pdf-drop" class="drop" tabindex="0">
+                  <div>Drop your PDF here or click to choose</div>
+                  <div class="help">(.pdf only)</div>
+                </div>
+                <input type="file" id="pdf-file" accept="application/pdf" required hidden />
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Language</label>
+                  <select id="pdf-language">
+                    <option value="en" selected>English</option>
+                    <option value="hi" disabled>हिन्दी (Coming soon)</option>
+                    <option value="gu" disabled>ગુજરાતી (Coming soon)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Voice</label>
+                  <select id="pdf-voice">
+                    <option value="female" selected>Female</option>
+                    <option value="male" disabled>Male (Coming soon)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Speed</label>
+                  <select id="pdf-speed">
+                    <option value="slow">Slow</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="fast">Fast</option>
+                  </select>
+                </div>
+                <div>
+                  <label>&nbsp;</label>
+                  <button type="submit" id="pdf-submit" class="primary">Convert to MP3</button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div>
+            <div class="result" id="pdf-result" style="display:none">
+              <h3>Result</h3>
+              <audio id="pdf-audio" controls style="width:100%;"></audio>
+              <div class="link-row"><a id="pdf-download" href="#" download>Download MP3</a></div>
+            </div>
+            <div class="result" style="margin-top:12px;">
+              <div class="help">Tip: keep PDFs with selectable text for best results. Scanned images may give empty audio.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-speech" role="tabpanel" aria-labelledby="tab-speech" class="card" style="display:none;">
+      <div class="inner">
+        <h2>Convert Speech to PDF</h2>
+        <p class="note">English only right now. Upload mp3 / wav / m4a / aac / ogg / flac.</p>
+
+        <div class="grid">
+          <form id="speech-form" class="card" style="background:transparent; border:none; box-shadow:none;">
+            <div class="inner" style="padding:0; display:grid; gap:12px;">
+              <div>
+                <label>Audio file</label>
+                <div id="speech-drop" class="drop" tabindex="0">
+                  <div>Drop your audio here or click to choose</div>
+                  <div class="help">(mp3, wav, m4a, aac, ogg, flac)</div>
+                </div>
+                <input type="file" id="speech-file" accept="audio/*" required hidden />
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Language</label>
+                  <select id="speech-language">
+                    <option value="en" selected>English</option>
+                    <option value="hi" disabled>हिन्दी (Coming soon)</option>
+                    <option value="gu" disabled>ગુજરાતી (Coming soon)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>&nbsp;</label>
+                  <button type="submit" id="speech-submit" class="primary">Convert to PDF</button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div>
+            <div class="result" id="speech-result" style="display:none">
+              <h3>Result</h3>
+              <div class="link-row"><a id="speech-download" href="#" download>Download PDF</a></div>
+            </div>
+            <div class="result" style="margin-top:12px;">
+              <div class="help">Output PDF is formatted with title, timestamp, margins, page numbers.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="card" style="display:none;">
+      <div class="inner">
+        <h2>Conversion history</h2>
+        <div id="history-list" class="history-list" style="min-height:48px;"></div>
+        <div style="display:flex; gap:10px; margin-top: 12px;">
+          <button id="clear-history">Clear history</button>
+          <button id="refresh-history">Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="status" role="status" aria-live="polite"></div>
+
+    <div class="foot">© VocalPDF • By Shivkumar Paun</div>
+  </div>
+
+  <script>
+    // --- helpers ---
+    const $ = (sel) => document.querySelector(sel);
+    // KEY FIX: point to your FastAPI automatically (or hardcode if you prefer)
+    const api = window.location.origin || "http://127.0.0.1:8000";
+
+    function toast(msg, type='ok'){
+      const t = $('#toast');
+      t.textContent = msg;
+      t.className = 'status ' + (type==='err' ? 'err' : 'ok');
+      t.style.display = 'block';
+      clearTimeout(t._hide);
+      t._hide = setTimeout(()=> t.style.display = 'none', 4500);
+    }
+
+    function switchTab(name){
+      const tabs = ['pdf','speech','history'];
+      tabs.forEach(k=>{
+        const selected = (k===name);
+        $('#tab-'+k).setAttribute('aria-selected', selected);
+        $('#panel-'+k).style.display = selected ? 'block' : 'none';
+      });
+      if(name==='history') loadHistory();
+    }
+
+    // --- tabs ---
+    $('#tab-pdf').addEventListener('click', ()=> switchTab('pdf'));
+    $('#tab-speech').addEventListener('click', ()=> switchTab('speech'));
+    $('#tab-history').addEventListener('click', ()=> switchTab('history'));
+
+    // --- drag & drop binders ---
+    function bindDrop(zoneSel, inputSel, accept){
+      const zone = $(zoneSel);
+      const input = $(inputSel);
+
+      zone.addEventListener('click', ()=> input.click());
+      zone.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); input.click(); } });
+
+      ['dragenter','dragover'].forEach(ev=> zone.addEventListener(ev, (e)=>{ e.preventDefault(); zone.classList.add('drag'); }));
+      ;['dragleave','drop'].forEach(ev=> zone.addEventListener(ev, (e)=>{ e.preventDefault(); zone.classList.remove('drag'); }));
+
+      zone.addEventListener('drop', (e)=>{
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if(!file) return;
+        if(accept && !file.type.match(accept)){
+          toast('File type not accepted', 'err');
+          return;
+        }
+        input.files = e.dataTransfer.files;
+        toast('Selected: ' + file.name);
+      });
+
+      input.addEventListener('change', ()=>{
+        const f = input.files[0];
+        if(f) toast('Selected: ' + f.name);
+      });
+    }
+
+    bindDrop('#pdf-drop', '#pdf-file', /application\/pdf/);
+    bindDrop('#speech-drop', '#speech-file', /audio\/.*/);
+
+    // --- PDF → Audio ---
+    $('#pdf-form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const f = $('#pdf-file').files[0];
+      if(!f) return toast('Please select a PDF', 'err');
+
+      const form = new FormData();
+      form.append('file', f);
+      form.append('language', $('#pdf-language').value);
+      form.append('voice', $('#pdf-voice').value);
+      form.append('speed', $('#pdf-speed').value);
+
+      const btn = $('#pdf-submit');
+      btn.disabled = true; toast('Uploading and converting…');
+      try{
+        const res = await fetch(api + '/pdf-to-audio/', { method:'POST', body: form });
+        const data = await res.json();
+        if(!res.ok){ throw new Error(data.detail || 'Conversion failed'); }
+
+        if(data.status === 'coming_soon'){
+          toast(data.message || 'Coming soon', 'err');
+          return;
+        }
+
+        const url = data.audio_file;
+        $('#pdf-audio').src = url;
+        $('#pdf-download').href = url;
+        $('#pdf-result').style.display = 'block';
+        toast('Done');
+      }catch(err){
+        toast(err.message || 'Error', 'err');
+      }finally{ btn.disabled = false; }
+    });
+
+    // --- Speech → PDF ---
+    $('#speech-form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const f = $('#speech-file').files[0];
+      if(!f) return toast('Please select an audio file', 'err');
+
+      const form = new FormData();
+      form.append('file', f);
+      form.append('language', $('#speech-language').value);
+
+      const btn = $('#speech-submit');
+      btn.disabled = true; toast('Uploading and converting…');
+      try{
+        const res = await fetch(api + '/speech-to-pdf/', { method:'POST', body: form });
+        const data = await res.json();
+        if(!res.ok){ throw new Error(data.detail || 'Conversion failed'); }
+
+        if(data.status === 'coming_soon'){
+          toast(data.message || 'Coming soon', 'err');
+          return;
+        }
+
+        const url = data.pdf_file;
+        $('#speech-download').href = url;
+        $('#speech-result').style.display = 'block';
+        toast('Done');
+      }catch(err){
+        toast(err.message || 'Error', 'err');
+      }finally{ btn.disabled = false; }
+    });
+
+    // --- History ---
+    async function loadHistory(){
+      const box = $('#history-list');
+      box.innerHTML = '<div class="muted">Loading…</div>';
+      try{
+        const res = await fetch(api + '/history/');
+        const data = await res.json();
+        if(!Array.isArray(data) || data.length === 0){
+          box.innerHTML = '<div class="muted">No history yet.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        data.forEach(item=>{
+          const el = document.createElement('div');
+          el.className = 'hist';
+          el.innerHTML = `
+            <div>
+              <div><strong>${item.type}</strong> — ${item.input_file} → ${item.output_file}</div>
+              <div class="muted">${item.timestamp}</div>
+            </div>
+            <div class="muted">${item.language?.toUpperCase?.() || 'EN'}</div>
+          `;
+          box.appendChild(el);
+        });
+      }catch(e){
+        box.innerHTML = '<div class="muted">Error loading history.</div>';
+      }
+    }
+
+    $('#refresh-history').addEventListener('click', loadHistory);
+    $('#clear-history').addEventListener('click', async ()=>{
+      if(!confirm('Clear history?')) return;
+      try{ await fetch(api + '/clear-history/', { method:'DELETE' }); toast('History cleared'); loadHistory(); }
+      catch{ toast('Failed to clear history', 'err'); }
+    });
+
+    // init
+    switchTab('pdf');
+  </script>
+</body>
+</html>

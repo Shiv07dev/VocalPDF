@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pdfplumber
+gTTS
+pydub
+SpeechRecognition
+reportlab
+python-multipart
